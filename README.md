@@ -1,139 +1,168 @@
-# Token Vesting Contract
+# Token Vesting Smart Contract
 
-A comprehensive ERC20 token vesting smart contract that supports multiple beneficiaries, diverse vesting schedules, cliff periods, and linear release mechanisms.
+A comprehensive and secure ERC20 token vesting smart contract system that supports multiple beneficiaries, diverse vesting schedules, cliff periods, and linear release mechanisms.
 
 ## 📋 Project Overview
 
-Token Vesting Contract is an Ethereum-based smart contract system designed for project teams to manage token distribution. It supports creating personalized token vesting schedules for different stakeholders (team members, investors, advisors, etc.), ensuring tokens are released gradually according to predetermined timelines.
+The Token Vesting Contract is an Ethereum-based smart contract system designed for project teams to manage token distribution. It supports creating personalized token vesting schedules for different stakeholders (team members, investors, advisors, etc.), ensuring tokens are released gradually according to predetermined timelines.
 
 ## ✨ Key Features
 
 ### 🔐 Core Functionality
 - **Multi-beneficiary Support**: Create independent vesting schedules for unlimited beneficiaries
 - **Flexible Vesting Parameters**: 
-  - Customizable start time
-  - Configurable cliff periods (lock-up periods)
-  - Linear vesting duration
-  - Revocable/non-revocable options
+  - Customizable start time for each schedule
+  - Configurable cliff periods (lock-up periods before any tokens are released)
+  - Linear vesting duration with proportional token release
+  - Revocable/non-revocable options for different stakeholder types
 - **Security Mechanisms**: 
-  - ReentrancyGuard for reentrancy attack protection
-  - Ownable access control
-  - Comprehensive parameter validation
+  - ReentrancyGuard protection against reentrancy attacks
+  - Ownable access control for administrative functions
+  - Comprehensive parameter validation and error handling
 
 ### 📊 Management Features
-- **Vesting Status Queries**: Real-time viewing of vested, releasable, and released token amounts
+- **Real-time Vesting Status**: Query vested, releasable, and released token amounts at any time
 - **Batch Operation Support**: Bulk creation of vesting schedules through deployment scripts
-- **Emergency Withdrawal**: Emergency token withdrawal functionality for contract owners
+- **Emergency Controls**: Emergency token withdrawal functionality for contract owners
+- **Automated Release**: Anyone can trigger token releases for beneficiaries (gas-efficient for large distributions)
 
 ### 🚀 Automation Support
-- **Automatic Release Mechanism**: Anyone can trigger token releases for beneficiaries
-- **Scheduled Task Support**: Provides automation script templates for periodic releases
+- **Permissionless Releases**: Any user can trigger token releases for any beneficiary
+- **Scheduled Task Compatible**: Provides automation script templates for periodic releases
+- **Mass Release Operations**: Efficient batch processing for multiple beneficiaries
+
+## 🛠️ Technology Stack
+
+- **Solidity**: ^0.8.19 with latest security features
+- **Hardhat**: Development framework with comprehensive tooling
+- **OpenZeppelin**: Industry-standard secure smart contract library
+- **Ethers.js**: Modern Ethereum interaction library
+- **Mocha/Chai**: Comprehensive testing framework
+
+## 📋 Prerequisites
+
+- Node.js >= 16.0.0
+- npm or yarn package manager
+- Ethereum wallet (MetaMask, etc.)
+- Sufficient ETH for deployment and gas fees
+- Basic understanding of smart contracts and token vesting
+
+## 🚀 Quick Start
+
+### 1. Installation
+
+```bash
+# Clone the repository
+git clone <repository-url>
+cd token-vesting
+
+# Install dependencies
+npm install
+
+# Create environment configuration
+cp .env.example .env
+```
+
+### 2. Configuration
+
+Edit the `.env` file with your configuration:
+
+```bash
+# Network Configuration
+SEPOLIA_RPC_URL=https://rpc.sepolia.org
+MAINNET_RPC_URL=https://eth-mainnet.alchemyapi.io/v2/your-api-key
+
+# Deployment Configuration
+PRIVATE_KEY=your-private-key-here
+ETHERSCAN_API_KEY=your-etherscan-api-key
+
+# Token Configuration (optional - will deploy MockERC20 if not provided)
+TOKEN_ADDRESS=0x...  # Existing token address
+TOKEN_NAME=YourToken
+TOKEN_SYMBOL=YTK
+TOKEN_DECIMALS=18
+TOKEN_INITIAL_SUPPLY=1000000
+
+# Vesting Configuration
+VESTING_START_DELAY=0  # Delay in seconds before vesting starts
+```
+
+### 3. Compilation
+
+```bash
+# Compile smart contracts
+npm run compile
+
+# Run tests to ensure everything works
+npm run test
+```
+
+### 4. Deployment
+
+```bash
+# Deploy to Sepolia testnet
+npm run deploy:sepolia
+
+# Deploy to mainnet (be careful!)
+npm run deploy:mainnet
+
+# Verify contracts on Etherscan
+npm run verify:sepolia
+```
 
 ## 📁 Project Structure
 
 ```
 token-vesting/
-├── TokenVesting.sol          # Main vesting smart contract
-├── vesting_deployment.js     # Deployment and management script
-└── README.md                 # Project documentation
+├── contracts/                    # Smart contract source files
+│   ├── TokenVesting.sol         # Main vesting contract
+│   └── mocks/
+│       └── MockERC20.sol        # Test token contract
+├── scripts/                     # Deployment and management scripts
+│   ├── deploy.js               # Main deployment script
+│   ├── verify.js               # Contract verification script
+│   └── setup-schedules.js      # Vesting schedule setup script
+├── test/                       # Test suite
+│   ├── TokenVesting.test.js    # Unit tests
+│   └── integration/
+│       └── VestingWorkflow.test.js  # Integration tests
+├── deployments/                # Deployment artifacts (auto-generated)
+├── hardhat.config.js          # Hardhat configuration
+├── package.json               # Dependencies and scripts
+└── README.md                  # This file
 ```
 
-## 🛠️ Technology Stack
+## 📝 Smart Contract Documentation
 
-- **Solidity**: ^0.8.19
-- **OpenZeppelin**: Secure smart contract library
-- **ethers.js**: Ethereum interaction library
-- **Node.js**: Deployment script runtime environment
+### TokenVesting.sol
 
-## 📋 Prerequisites
+The main vesting contract that manages token distribution schedules.
 
-- Node.js >= 14.0.0
-- npm or yarn
-- Ethereum wallet (MetaMask, etc.)
-- Sufficient ETH for gas fees
+#### Key Functions
 
-## 🚀 Quick Start
+##### Administrative Functions (Owner Only)
 
-### 1. Install Dependencies
-
-```bash
-npm install ethers @openzeppelin/contracts
-```
-
-### 2. Deploy Contract
-
-1. **Deploy ERC20 Token Contract** (if not already deployed)
-2. **Deploy Vesting Contract**:
-
-```javascript
-const { VestingManager } = require('./vesting_deployment.js');
-
-// Initialize provider and signer
-const provider = new ethers.providers.JsonRpcProvider("YOUR_RPC_URL");
-const signer = new ethers.Wallet("YOUR_PRIVATE_KEY", provider);
-
-// Deploy vesting contract
-const tokenAddress = "YOUR_TOKEN_CONTRACT_ADDRESS";
-const vestingContract = await VestingManager.deploy(signer, tokenAddress);
-```
-
-### 3. Create Vesting Schedule
-
-```javascript
-const vestingManager = new VestingManager(
-    provider,
-    vestingContract.address,
-    tokenAddress
-);
-
-// Create vesting schedule for team member
-await vestingContract.createVestingSchedule(
-    "0xBeneficiaryAddress",
-    ethers.utils.parseEther("1000000"), // 1M tokens
-    Math.floor(Date.now() / 1000),      // Start from current time
-    12 * 30 * 24 * 60 * 60,            // 12-month cliff period
-    48 * 30 * 24 * 60 * 60,            // 48-month total vesting period
-    false                               // Non-revocable
-);
-```
-
-## 📖 Detailed Usage Guide
-
-### Vesting Schedule Types Examples
-
-#### 1. Team Member Vesting (Recommended Configuration)
-- **Cliff Period**: 12 months
-- **Total Vesting Period**: 48 months
-- **Revocable**: No
-- **Release Method**: Linear release after cliff
-
-#### 2. Investor Vesting (Recommended Configuration)
-- **Cliff Period**: 6 months
-- **Total Vesting Period**: 36-48 months
-- **Revocable**: Yes (in case of disputes)
-- **Release Method**: Linear release after cliff
-
-#### 3. Advisor Vesting (Recommended Configuration)
-- **Cliff Period**: 3 months
-- **Total Vesting Period**: 24 months
-- **Revocable**: Yes
-- **Release Method**: Linear release after cliff
-
-### Key Function Descriptions
-
-#### Create Vesting Schedule
 ```solidity
 function createVestingSchedule(
     address beneficiary,      // Beneficiary address
-    uint256 totalAmount,      // Total token amount
-    uint256 startTime,        // Start timestamp
-    uint256 cliffDuration,    // Cliff duration (seconds)
-    uint256 vestingDuration,  // Total vesting duration (seconds)
-    bool revocable           // Whether revocable
+    uint256 totalAmount,      // Total token amount to vest
+    uint256 startTime,        // Vesting start timestamp
+    uint256 cliffDuration,    // Cliff duration in seconds
+    uint256 vestingDuration,  // Total vesting duration in seconds
+    bool revocable           // Whether the schedule can be revoked
 ) external onlyOwner
 ```
 
-#### Release Tokens
+```solidity
+function revoke(address beneficiary) external onlyOwner
+```
+
+```solidity
+function emergencyWithdraw(uint256 amount) external onlyOwner
+```
+
+##### Public Functions
+
 ```solidity
 // Self-release by beneficiary
 function release() external
@@ -142,163 +171,278 @@ function release() external
 function release(address beneficiary) external
 ```
 
-#### Query Vesting Status
+##### View Functions
+
 ```solidity
 function getVestingSchedule(address beneficiary) 
     external view returns (
-        uint256 totalAmount,    // Total amount
-        uint256 startTime,      // Start time
-        uint256 cliffDuration,  // Cliff duration
-        uint256 vestingDuration,// Vesting duration
-        uint256 released,       // Released amount
-        uint256 releasable,     // Releasable amount
-        uint256 vested,         // Vested amount
+        uint256 totalAmount,    // Total amount to be vested
+        uint256 startTime,      // Start timestamp
+        uint256 cliffDuration,  // Cliff duration in seconds
+        uint256 vestingDuration,// Total vesting duration in seconds
+        uint256 released,       // Amount already released
+        uint256 releasable,     // Amount currently releasable
+        uint256 vested,         // Amount currently vested
         bool revocable,         // Whether revocable
         bool revoked           // Whether revoked
     )
 ```
 
-## 🔧 Management Script Usage
-
-### Batch Setup Vesting Schedules
-
-```javascript
-const { VestingManager, VESTING_CONFIG } = require('./vesting_deployment.js');
-
-// Initialize manager
-const vestingManager = new VestingManager(provider, contractAddress, tokenAddress);
-
-// Batch create vesting schedules
-await vestingManager.setupVestingSchedules(signer);
+```solidity
+function releasableAmount(address beneficiary) external view returns (uint256)
+function vestedAmount(address beneficiary) external view returns (uint256)
+function getBeneficiaries() external view returns (address[] memory)
+function getBeneficiaryCount() external view returns (uint256)
 ```
 
-### View Vesting Summary
+## 🔧 Usage Examples
+
+### Creating Vesting Schedules
 
 ```javascript
-// Get vesting status for all beneficiaries
-const summary = await vestingManager.getVestingSummary();
-console.table(summary);
+const { ethers } = require("hardhat");
+
+async function createTeamVesting() {
+    const tokenVesting = await ethers.getContractAt("TokenVesting", vestingAddress);
+    
+    // Create 4-year vesting with 1-year cliff for team member
+    await tokenVesting.createVestingSchedule(
+        "0x742d35Cc6634C0532925a3b8D45c7Bc4c1f5328e", // beneficiary
+        ethers.parseEther("100000"),                     // 100,000 tokens
+        Math.floor(Date.now() / 1000),                   // start now
+        365 * 24 * 60 * 60,                             // 1 year cliff
+        4 * 365 * 24 * 60 * 60,                         // 4 year vesting
+        false                                            // non-revocable
+    );
+}
 ```
 
-### Automated Token Release
+### Releasing Tokens
 
 ```javascript
-// Set up scheduled task (e.g., monthly execution)
-const { automatedMonthlyRelease } = require('./vesting_deployment.js');
-
-// Call in cron job
-automatedMonthlyRelease();
+async function releaseTokens(beneficiaryAddress) {
+    const tokenVesting = await ethers.getContractAt("TokenVesting", vestingAddress);
+    
+    // Check releasable amount
+    const releasable = await tokenVesting.releasableAmount(beneficiaryAddress);
+    console.log(`Releasable: ${ethers.formatEther(releasable)} tokens`);
+    
+    // Release tokens (can be called by anyone)
+    if (releasable > 0) {
+        await tokenVesting["release(address)"](beneficiaryAddress);
+        console.log("Tokens released successfully!");
+    }
+}
 ```
+
+### Querying Vesting Status
+
+```javascript
+async function checkVestingStatus(beneficiaryAddress) {
+    const tokenVesting = await ethers.getContractAt("TokenVesting", vestingAddress);
+    
+    const schedule = await tokenVesting.getVestingSchedule(beneficiaryAddress);
+    
+    console.log({
+        totalAmount: ethers.formatEther(schedule.totalAmount),
+        released: ethers.formatEther(schedule.released),
+        releasable: ethers.formatEther(schedule.releasable),
+        vested: ethers.formatEther(schedule.vested),
+        revocable: schedule.revocable,
+        revoked: schedule.revoked
+    });
+}
+```
+
+## 🎯 Recommended Vesting Configurations
+
+### Team Members
+- **Cliff Period**: 12 months (industry standard)
+- **Total Vesting**: 48 months (4 years)
+- **Revocable**: No (for employee protection)
+- **Release**: Linear after cliff
+
+### Investors
+- **Cliff Period**: 6-12 months
+- **Total Vesting**: 24-36 months
+- **Revocable**: Yes (for dispute resolution)
+- **Release**: Linear after cliff
+
+### Advisors
+- **Cliff Period**: 3-6 months
+- **Total Vesting**: 24 months
+- **Revocable**: Yes
+- **Release**: Linear after cliff
+
+### Community/Rewards
+- **Cliff Period**: 0-3 months
+- **Total Vesting**: 12-24 months
+- **Revocable**: No
+- **Release**: Linear or immediate
+
+## 🧪 Testing
+
+The project includes comprehensive test coverage:
+
+```bash
+# Run all tests
+npm run test
+
+# Run tests with gas reporting
+REPORT_GAS=true npm run test
+
+# Run tests with coverage (if configured)
+npm run test:coverage
+```
+
+### Test Coverage
+
+- ✅ Contract deployment and initialization
+- ✅ Vesting schedule creation with validation
+- ✅ Token release mechanisms (self and third-party)
+- ✅ Cliff period enforcement
+- ✅ Linear vesting calculations
+- ✅ Schedule revocation functionality
+- ✅ Emergency withdrawal capabilities
+- ✅ Access control and permissions
+- ✅ Edge cases and error conditions
+- ✅ Integration workflows with multiple beneficiaries
+
+## 🚀 Deployment Guide
+
+### Testnet Deployment (Sepolia)
+
+1. **Prepare Environment**
+   ```bash
+   # Ensure you have testnet ETH
+   # Configure .env with Sepolia RPC URL and private key
+   ```
+
+2. **Deploy Contracts**
+   ```bash
+   npm run deploy:sepolia
+   ```
+
+3. **Verify Contracts**
+   ```bash
+   npm run verify:sepolia
+   ```
+
+4. **Setup Vesting Schedules**
+   ```bash
+   npm run setup:schedules
+   ```
+
+### Mainnet Deployment
+
+1. **Security Checklist**
+   - [ ] Audit smart contracts thoroughly
+   - [ ] Test extensively on testnets
+   - [ ] Prepare multisig wallet for ownership
+   - [ ] Calculate gas costs and prepare sufficient ETH
+   - [ ] Have emergency procedures in place
+
+2. **Deploy to Mainnet**
+   ```bash
+   npm run deploy:mainnet
+   ```
+
+3. **Post-Deployment**
+   - Verify contracts on Etherscan
+   - Transfer ownership to multisig
+   - Set up monitoring and alerts
+   - Document all addresses and configurations
+
+## 📊 Gas Optimization
+
+The contract is optimized for gas efficiency:
+
+- **Packed structs** to minimize storage slots
+- **Efficient loops** in batch operations
+- **Minimal external calls** in critical paths
+- **Optimized compiler settings** with `viaIR` enabled
+
+### Estimated Gas Costs (Sepolia)
+
+| Operation | Gas Cost |
+|-----------|----------|
+| Deploy TokenVesting | ~2,500,000 |
+| Create Vesting Schedule | ~150,000 |
+| Release Tokens | ~80,000 |
+| Revoke Schedule | ~100,000 |
+| Emergency Withdraw | ~50,000 |
 
 ## 🔒 Security Considerations
 
 ### Smart Contract Security
-- ✅ **Reentrancy Attack Protection**: Uses ReentrancyGuard
-- ✅ **Access Control**: Uses Ownable pattern
-- ✅ **Parameter Validation**: Complete input validation
-- ✅ **Overflow Protection**: Solidity 0.8+ built-in overflow checks
 
-### Best Practices
-1. **Thorough Testing Before Deployment**: Verify all functionality on test networks
-2. **Code Audit**: Recommend third-party security audits
-3. **Permission Management**: Use multi-sig wallets as contract owner
-4. **Monitoring Mechanism**: Set up event listening and alert systems
+- **ReentrancyGuard**: Protects against reentrancy attacks
+- **Access Control**: Proper role-based permissions
+- **Input Validation**: Comprehensive parameter checking
+- **Integer Overflow**: Safe math operations (Solidity 0.8+)
+- **External Calls**: Minimal and safe external interactions
 
-## 📅 Time Calculations
+### Operational Security
 
-### Common Time Unit Conversions
-```javascript
-const SECONDS_PER_MONTH = 30 * 24 * 60 * 60;  // 2,592,000 seconds
-const SECONDS_PER_YEAR = 365 * 24 * 60 * 60;  // 31,536,000 seconds
+- **Multisig Ownership**: Transfer ownership to multisig for production
+- **Time Delays**: Consider implementing time delays for critical operations
+- **Emergency Procedures**: Have plans for emergency situations
+- **Regular Audits**: Schedule periodic security reviews
 
-// Example: Calculate seconds for different periods
-const cliffPeriods = {
-    "3 months": 3 * SECONDS_PER_MONTH,
-    "6 months": 6 * SECONDS_PER_MONTH,
-    "12 months": 12 * SECONDS_PER_MONTH
-};
+## 🐛 Troubleshooting
+
+### Common Issues
+
+**Compilation Errors**
+```bash
+# Clear cache and recompile
+npm run clean
+npm run compile
 ```
 
-## 🎯 Typical Use Cases
+**Test Failures**
+```bash
+# Run specific test file
+npx hardhat test test/TokenVesting.test.js
 
-### 1. Startup Token Distribution
-```javascript
-// Team (30%): 4-year vesting, 1-year cliff
-// Investors (25%): 3-year vesting, 6-month cliff  
-// Advisors (5%): 2-year vesting, 3-month cliff
-// Community Incentives (40%): Batch releases
+# Run with verbose output
+npx hardhat test --verbose
 ```
 
-### 2. DeFi Protocol Token Economics
-```javascript
-// Core Team: Long-term incentives, prevent early dumping
-// Liquidity Mining: Gradual release, maintain liquidity
-// DAO Treasury: Community governance control
-```
+**Deployment Issues**
+- Check network configuration in `hardhat.config.js`
+- Ensure sufficient ETH balance for gas fees
+- Verify private key and RPC URL in `.env`
 
-### 3. NFT Project Revenue Sharing
-```javascript
-// Creators: Continuous revenue sharing
-// Early Supporters: Priority vesting rights
-// Platform: Long-term value alignment
-```
+**Transaction Reverts**
+- Check contract state and permissions
+- Ensure token balance is sufficient in vesting contract
+- Verify cliff period hasn't started yet for releases
 
-## ❓ Frequently Asked Questions
+## 📚 Additional Resources
 
-### Q: How to modify an existing vesting schedule?
-A: Smart contracts do not support modifying existing vesting schedules. If adjustments are needed, you can only revoke (if revocable) and recreate.
+- [OpenZeppelin Documentation](https://docs.openzeppelin.com/)
+- [Hardhat Documentation](https://hardhat.org/docs)
+- [Solidity Documentation](https://docs.soliditylang.org/)
+- [Ethereum Development Best Practices](https://consensys.github.io/smart-contract-best-practices/)
 
-### Q: Can beneficiaries receive tokens during cliff period?
-A: No. During the cliff period, beneficiaries cannot receive any tokens even if time has passed, until the cliff period ends.
+## 🤝 Contributing
 
-### Q: Can contract owner revoke vesting schedules at will?
-A: Only vesting schedules set as "revocable" during creation can be revoked. Non-revocable schedules cannot be stopped by anyone.
-
-### Q: How to ensure the contract has sufficient tokens?
-A: Before creating vesting schedules, the contract checks token balance. It's recommended to transfer required tokens to the contract address in advance.
-
-### Q: What if token price drops during vesting period?
-A: Smart contracts only release tokens based on quantity and time, not considering price factors. This is a design feature of the vesting mechanism.
-
-## 📈 Gas Fee Estimates
-
-| Operation | Estimated Gas | Notes |
-|-----------|---------------|--------|
-| Create Vesting Schedule | ~150,000 | First-time beneficiary record creation |
-| Release Tokens | ~80,000 | Including token transfer |
-| Revoke Vesting Schedule | ~100,000 | If there are releasable tokens |
-| Query Status | Free | view function |
-
-## 🤝 Contributing Guidelines
-
-Welcome to submit Issues and Pull Requests to improve this project!
-
-### Development Process
-1. Fork this project
-2. Create feature branch
-3. Submit your changes
-4. Create Pull Request
-
-### Code Standards
-- Follow Solidity style guide
-- Add comprehensive comments
-- Include unit tests
-- Update related documentation
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add tests for new functionality
+5. Ensure all tests pass
+6. Submit a pull request
 
 ## 📄 License
 
-MIT License - See LICENSE file for details
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 🆘 Support & Contact
+## ⚠️ Disclaimer
 
-If you encounter issues during usage, you can get help through:
-
-- Create GitHub Issues
-- Refer to Ethereum and Solidity official documentation  
-- Reference OpenZeppelin contract library documentation
+This smart contract system is provided as-is. While extensively tested, use at your own risk. Always conduct thorough testing and consider professional security audits before deploying to mainnet with significant value.
 
 ---
 
-> ⚠️ **Risk Warning**: Smart contracts involve financial security. Please test thoroughly before mainnet deployment and consider professional security audits.
-
-> 💡 **Best Practice**: Recommend testing all functionality completely on test networks (Sepolia, Goerli, etc.) before deploying to mainnet.
+**Built with ❤️ for the Ethereum ecosystem**

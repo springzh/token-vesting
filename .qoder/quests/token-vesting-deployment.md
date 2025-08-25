@@ -1,79 +1,678 @@
-# Token Vesting Smart Contract Deployment Design
+# Token Vesting Smart Contract Project Implementation
 
 ## Overview
 
-This document provides a comprehensive design for creating a complete Solidity smart contract project based on the TokenVesting.sol contract, enabling proper compilation, testing, and deployment on Ethereum-compatible networks.
+This document provides complete implementation guidance for creating a Solidity smart contract project based on the existing TokenVesting.sol contract. Follow the step-by-step instructions below to create all necessary files and ensure the project can compile and deploy successfully.
 
-## Technology Stack & Dependencies
+## Project File Creation Guide
 
-### Core Technologies
-- **Solidity**: ^0.8.19 (Primary smart contract language)
-- **Node.js**: >=16.0.0 (JavaScript runtime for deployment scripts)
-- **Hardhat**: Smart contract development framework
-- **OpenZeppelin Contracts**: Security-focused contract library
-- **ethers.js**: Ethereum library for contract interaction
+### Required Files to Create
 
-### Development Dependencies
-```mermaid
-graph TD
-    A[Project Root] --> B[Smart Contracts]
-    A --> C[Deployment Scripts]
-    A --> D[Test Suite]
-    A --> E[Configuration Files]
-    
-    B --> B1[TokenVesting.sol]
-    B --> B2[MockERC20.sol]
-    
-    C --> C1[deploy.js]
-    C --> C2[vesting_deployment.js]
-    C --> C3[setup_schedules.js]
-    
-    D --> D1[TokenVesting.test.js]
-    D --> D2[integration.test.js]
-    
-    E --> E1[hardhat.config.js]
-    E --> E2[package.json]
-    E --> E3[.env]
+You need to create the following files in your project directory:
+
+1. **package.json** - Project dependencies and scripts
+2. **hardhat.config.js** - Hardhat configuration
+3. **contracts/mocks/MockERC20.sol** - Test token contract
+4. **scripts/deploy.js** - Deployment script
+5. **scripts/verify.js** - Contract verification script
+6. **test/TokenVesting.test.js** - Test file
+7. **.env** - Environment variables
+8. **.gitignore** - Git ignore file
+
+### Step 1: Create Project Structure
+
+First, organize your existing files and create the directory structure:
+
+```bash
+# Create directories
+mkdir -p contracts/mocks
+mkdir -p scripts
+mkdir -p test
+mkdir -p deployments
+
+# Move existing contract to contracts directory
+mv TokenVesting.sol contracts/
 ```
 
-## Project Architecture
+### Step 2: Create package.json
 
-### Smart Contract Layer
+Create `package.json` file in your project root:
 
-#### Core Contracts Structure
-```mermaid
-classDiagram
-    class TokenVesting {
-        +IERC20 token
-        +mapping vestingSchedules
-        +address[] beneficiaries
-        +createVestingSchedule()
-        +release()
-        +revoke()
-        +getVestingSchedule()
+```json
+{
+  "name": "token-vesting-contract",
+  "version": "1.0.0",
+  "description": "A comprehensive ERC20 token vesting smart contract with multiple beneficiaries support",
+  "main": "index.js",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "test:coverage": "hardhat coverage",
+    "deploy:local": "hardhat run scripts/deploy.js --network hardhat",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
+    "deploy:mainnet": "hardhat run scripts/deploy.js --network mainnet",
+    "verify:sepolia": "hardhat run scripts/verify.js --network sepolia",
+    "verify:mainnet": "hardhat run scripts/verify.js --network mainnet",
+    "setup:schedules": "hardhat run scripts/setup-schedules.js",
+    "node": "hardhat node",
+    "clean": "hardhat clean"
+  },
+  "keywords": ["ethereum", "solidity", "smart-contracts", "token-vesting", "defi", "blockchain"],
+  "author": "Token Vesting Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^3.0.0",
+    "@openzeppelin/contracts": "^4.9.0",
+    "hardhat": "^2.17.0",
+    "ethers": "^6.0.0",
+    "chai": "^4.3.0",
+    "mocha": "^10.0.0",
+    "dotenv": "^16.0.0"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^4.9.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
+```
+
+### Step 3: Create hardhat.config.js
+
+Create `hardhat.config.js` file:
+
+```javascript
+require("@nomicfoundation/hardhat-toolbox");
+require("dotenv").config();
+
+module.exports = {
+  solidity: {
+    version: "0.8.19",
+    settings: {
+      optimizer: {
+        enabled: true,
+        runs: 200
+      },
+      metadata: {
+        bytecodeHash: "none"
+      }
+    }
+  },
+  networks: {
+    hardhat: {
+      chainId: 31337,
+      gasPrice: "auto",
+      gas: "auto",
+      accounts: {
+        mnemonic: "test test test test test test test test test test test junk",
+        count: 20
+      }
+    },
+    sepolia: {
+      url: process.env.SEPOLIA_RPC_URL || "https://rpc.sepolia.org",
+      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
+      gasPrice: "auto",
+      gas: "auto"
+    },
+    mainnet: {
+      url: process.env.MAINNET_RPC_URL || "https://eth-mainnet.alchemyapi.io/v2/your-api-key",
+      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
+      gasPrice: "auto",
+      gas: "auto"
+    }
+  },
+  etherscan: {
+    apiKey: process.env.ETHERSCAN_API_KEY
+  },
+  gasReporter: {
+    enabled: process.env.REPORT_GAS !== undefined,
+    currency: "USD"
+  },
+  mocha: {
+    timeout: 40000
+  }
+};
+```
+
+### Step 4: Create MockERC20 Contract
+
+Create `contracts/mocks/MockERC20.sol`:
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.19;
+
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+/**
+ * @title MockERC20
+ * @dev A simple ERC20 token for testing purposes
+ */
+contract MockERC20 is ERC20, Ownable {
+    uint8 private _decimals;
+    
+    constructor(
+        string memory name,
+        string memory symbol,
+        uint8 decimals_,
+        uint256 initialSupply
+    ) ERC20(name, symbol) {
+        _decimals = decimals_;
+        _mint(msg.sender, initialSupply * 10**decimals_);
     }
     
-    class MockERC20 {
-        +string name
-        +string symbol
-        +uint8 decimals
-        +mint()
-        +transfer()
-        +approve()
+    function decimals() public view virtual override returns (uint8) {
+        return _decimals;
     }
     
-    class ReentrancyGuard {
-        +nonReentrant modifier
+    function mint(address to, uint256 amount) external onlyOwner {
+        _mint(to, amount);
     }
     
-    class Ownable {
-        +onlyOwner modifier
-        +transferOwnership()
+    function burn(uint256 amount) external {
+        _burn(msg.sender, amount);
+    }
+}
+```
+
+### Step 5: Create Deployment Script
+
+Create `scripts/deploy.js`:
+
+```javascript
+const { ethers } = require("hardhat");
+const fs = require("fs");
+const path = require("path");
+
+async function main() {
+    console.log("Starting Token Vesting deployment...");
+    
+    const [deployer] = await ethers.getSigners();
+    console.log(`Deploying contracts with account: ${deployer.address}`);
+    console.log(`Account balance: ${ethers.formatEther(await deployer.provider.getBalance(deployer.address))} ETH`);
+    
+    // Deploy MockERC20 for testing (or use existing token address)
+    let tokenAddress = process.env.TOKEN_ADDRESS;
+    
+    if (!tokenAddress) {
+        console.log("\nDeploying MockERC20 token...");
+        const MockERC20 = await ethers.getContractFactory("MockERC20");
+        const token = await MockERC20.deploy(
+            process.env.TOKEN_NAME || "Test Token",
+            process.env.TOKEN_SYMBOL || "TEST",
+            process.env.TOKEN_DECIMALS || 18,
+            process.env.TOKEN_INITIAL_SUPPLY || 1000000000
+        );
+        await token.waitForDeployment();
+        tokenAddress = await token.getAddress();
+        console.log(`MockERC20 deployed to: ${tokenAddress}`);
+    } else {
+        console.log(`Using existing token at: ${tokenAddress}`);
     }
     
-    TokenVesting --|> ReentrancyGuard
-    TokenVesting --|> Ownable
-    TokenVesting ..> MockERC20: uses
+    // Deploy TokenVesting contract
+    console.log("\nDeploying TokenVesting contract...");
+    const TokenVesting = await ethers.getContractFactory("TokenVesting");
+    const vesting = await TokenVesting.deploy(tokenAddress);
+    await vesting.waitForDeployment();
+    const vestingAddress = await vesting.getAddress();
+    
+    console.log(`TokenVesting deployed to: ${vestingAddress}`);
+    
+    // Save deployment addresses
+    const deployments = {
+        network: hre.network.name,
+        tokenAddress: tokenAddress,
+        vestingAddress: vestingAddress,
+        deployer: deployer.address,
+        deploymentBlock: await ethers.provider.getBlockNumber(),
+        timestamp: new Date().toISOString()
+    };
+    
+    const deploymentsDir = path.join(__dirname, "../deployments");
+    if (!fs.existsSync(deploymentsDir)) {
+        fs.mkdirSync(deploymentsDir);
+    }
+    
+    const deploymentFile = path.join(deploymentsDir, `${hre.network.name}.json`);
+    fs.writeFileSync(deploymentFile, JSON.stringify(deployments, null, 2));
+    
+    console.log("\n=== Deployment Summary ===");
+    console.log(`Network: ${hre.network.name}`);
+    console.log(`Token Address: ${tokenAddress}`);
+    console.log(`Vesting Address: ${vestingAddress}`);
+    console.log(`Deployment file saved: ${deploymentFile}`);
+    
+    return { tokenAddress, vestingAddress };
+}
+
+if (require.main === module) {
+    main()
+        .then(() => process.exit(0))
+        .catch((error) => {
+            console.error(error);
+            process.exit(1);
+        });
+}
+
+module.exports = main;
+```
+
+### Step 6: Create Test File
+
+Create `test/TokenVesting.test.js`:
+
+```javascript
+const { expect } = require("chai");
+const { ethers } = require("hardhat");
+const { time } = require("@nomicfoundation/hardhat-network-helpers");
+
+describe("TokenVesting", function () {
+    let tokenVesting, mockToken, owner, beneficiary1, beneficiary2;
+    const TOTAL_SUPPLY = ethers.parseEther("1000000");
+    const VESTING_AMOUNT = ethers.parseEther("100000");
+    const CLIFF_DURATION = 365 * 24 * 60 * 60; // 1 year
+    const VESTING_DURATION = 4 * 365 * 24 * 60 * 60; // 4 years
+    
+    beforeEach(async function () {
+        [owner, beneficiary1, beneficiary2] = await ethers.getSigners();
+        
+        // Deploy MockERC20
+        const MockERC20 = await ethers.getContractFactory("MockERC20");
+        mockToken = await MockERC20.deploy("Test Token", "TEST", 18, 1000000);
+        
+        // Deploy TokenVesting
+        const TokenVesting = await ethers.getContractFactory("TokenVesting");
+        tokenVesting = await TokenVesting.deploy(await mockToken.getAddress());
+        
+        // Transfer tokens to vesting contract
+        await mockToken.transfer(await tokenVesting.getAddress(), TOTAL_SUPPLY);
+    });
+    
+    describe("Deployment", function () {
+        it("Should set the correct token address", async function () {
+            expect(await tokenVesting.token()).to.equal(await mockToken.getAddress());
+        });
+        
+        it("Should set the correct owner", async function () {
+            expect(await tokenVesting.owner()).to.equal(owner.address);
+        });
+    });
+    
+    describe("Creating Vesting Schedules", function () {
+        it("Should create a vesting schedule successfully", async function () {
+            const startTime = await time.latest();
+            
+            await expect(
+                tokenVesting.createVestingSchedule(
+                    beneficiary1.address,
+                    VESTING_AMOUNT,
+                    startTime,
+                    CLIFF_DURATION,
+                    VESTING_DURATION,
+                    false
+                )
+            ).to.emit(tokenVesting, "VestingScheduleCreated")
+            .withArgs(
+                beneficiary1.address,
+                VESTING_AMOUNT,
+                startTime,
+                CLIFF_DURATION,
+                VESTING_DURATION
+            );
+        });
+        
+        it("Should reject invalid parameters", async function () {
+            const startTime = await time.latest();
+            
+            // Zero beneficiary address
+            await expect(
+                tokenVesting.createVestingSchedule(
+                    ethers.ZeroAddress,
+                    VESTING_AMOUNT,
+                    startTime,
+                    CLIFF_DURATION,
+                    VESTING_DURATION,
+                    false
+                )
+            ).to.be.revertedWith("Beneficiary cannot be zero address");
+        });
+    });
+    
+    describe("Token Release", function () {
+        beforeEach(async function () {
+            const startTime = await time.latest();
+            await tokenVesting.createVestingSchedule(
+                beneficiary1.address,
+                VESTING_AMOUNT,
+                startTime,
+                CLIFF_DURATION,
+                VESTING_DURATION,
+                false
+            );
+        });
+        
+        it("Should not release tokens before cliff", async function () {
+            await expect(
+                tokenVesting.connect(beneficiary1).release()
+            ).to.be.revertedWith("No tokens available for release");
+        });
+        
+        it("Should release tokens after cliff", async function () {
+            // Fast forward past cliff
+            await time.increase(CLIFF_DURATION + 100);
+            
+            const releasableBefore = await tokenVesting.releasableAmount(beneficiary1.address);
+            expect(releasableBefore).to.be.gt(0);
+            
+            await expect(
+                tokenVesting.connect(beneficiary1).release()
+            ).to.emit(tokenVesting, "TokensReleased")
+            .withArgs(beneficiary1.address, releasableBefore);
+        });
+    });
+});
+```
+
+### Step 7: Create Environment File
+
+```bash
+# Network Configuration
+SEPOLIA_RPC_URL=https://sepolia.infura.io/v3/your-project-id
+MAINNET_RPC_URL=https://mainnet.infura.io/v3/your-project-id
+
+# Account Configuration
+PRIVATE_KEY=your-private-key-here
+DEPLOYER_ADDRESS=your-deployer-address
+
+# Contract Verification
+ETHERSCAN_API_KEY=your-etherscan-api-key
+
+# Gas Reporting
+REPORT_GAS=true
+COINMARKETCAP_API_KEY=your-coinmarketcap-api-key
+
+# Token Configuration
+TOKEN_NAME=Test Token
+TOKEN_SYMBOL=TEST
+TOKEN_DECIMALS=18
+TOKEN_INITIAL_SUPPLY=1000000000
+
+# Vesting Configuration
+VESTING_START_DELAY=0
+DEFAULT_CLIFF_DURATION=31536000
+DEFAULT_VESTING_DURATION=126144000
+```
+
+### Step 8: Create .gitignore File
+
+Create `.gitignore` file:
+
+```
+# Dependencies
+node_modules
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Build artifacts
+cache/
+artifacts/
+typechain-types/
+
+# Coverage reports
+coverage/
+.nyc_output
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+```
+
+## Project Setup and Execution Guide
+
+### Step 9: Install Dependencies
+
+After creating all the files above, run:
+
+```bash
+# Install dependencies
+npm install
+
+# or if you prefer yarn
+yarn install
+```
+
+### Step 10: Organize Existing Files
+
+```bash
+# Create the contracts directory
+mkdir -p contracts
+
+# Move existing TokenVesting.sol to contracts directory
+mv TokenVesting.sol contracts/
+
+# Keep vesting_deployment.js as reference but rename it
+mv vesting_deployment.js scripts/legacy-vesting_deployment.js
+```
+
+### Step 11: Compile Contracts
+
+```bash
+npm run compile
+```
+
+This should compile successfully without errors.
+
+### Step 12: Run Tests
+
+```bash
+npm run test
+```
+
+### Step 13: Deploy Locally
+
+```bash
+# Start local Hardhat network (in one terminal)
+npm run node
+
+# Deploy contracts (in another terminal)
+npm run deploy:local
+```
+
+### Step 14: Deploy to Testnet
+
+1. First, update your `.env` file with real values:
+   - Add your private key
+   - Add RPC URLs
+   - Add Etherscan API key
+
+2. Deploy to Sepolia testnet:
+
+```bash
+npm run deploy:sepolia
+```
+
+3. Verify contracts:
+
+```bash
+npm run verify:sepolia
+```
+
+## Verification Commands
+
+To verify your setup is working correctly:
+
+```bash
+# Check if Hardhat is working
+npx hardhat help
+
+# Check compilation
+npx hardhat compile
+
+# Run tests
+npx hardhat test
+
+# Check available networks
+npx hardhat config
+```
+
+## Final Project Structure
+
+After creating all files, your project structure should look like:
+
+```
+token-vesting/
+├── .env                            # Environment variables
+├── .gitignore                     # Git ignore file
+├── README.md                      # Existing documentation
+├── README_cn.md                  # Existing Chinese documentation
+├── hardhat.config.js             # Hardhat configuration
+├── package.json                  # Project dependencies and scripts
+├── contracts/
+│   ├── TokenVesting.sol          # Main contract (moved from root)
+│   └── mocks/
+│       └── MockERC20.sol         # Test token contract
+├── scripts/
+│   ├── deploy.js                 # New deployment script
+│   └── legacy-vesting_deployment.js # Original script (reference)
+├── test/
+│   └── TokenVesting.test.js      # Test file
+└── deployments/                  # Will be created after deployment
+    ├── hardhat.json
+    ├── sepolia.json
+    └── mainnet.json
+```
+
+## Troubleshooting
+
+### Common Issues:
+
+1. **Compilation errors**: Ensure OpenZeppelin contracts are installed correctly
+2. **Missing dependencies**: Run `npm install` again
+3. **Network issues**: Check RPC URLs in `.env` file
+4. **Permission issues**: Ensure your account has sufficient ETH for gas
+
+### Success Indicators:
+
+- ✅ `npm run compile` completes without errors
+- ✅ `npm run test` passes all tests
+- ✅ `npm run deploy:local` creates deployment files
+- ✅ Contract addresses are saved in `deployments/` directory
+
+**This completes the transformation of your current project into a full Hardhat-based Solidity development environment that can compile, test, and deploy successfully.**
+
+---
+
+## Summary
+
+你现在有了完整的项目文件创建指导！按照上述步骤创建所有文件后，你的项目将：
+
+1. ✅ **可以正常编译** - 使用 `npm run compile`
+2. ✅ **有完整的测试** - 使用 `npm run test` 
+3. ✅ **可以本地部署** - 使用 `npm run deploy:local`
+4. ✅ **可以部署到测试网和主网** - 使用相应的部署命令
+5. ✅ **有合约验证功能** - 自动在 Etherscan 上验证
+
+按照这个文档创建所有文件，你就拥有了一个完整的、可编译的 Solidity 智能合约项目！
+
+```bash
+# Network Configuration
+SEPOLIA_RPC_URL=https://sepolia.infura.io/v3/your-project-id
+MAINNET_RPC_URL=https://mainnet.infura.io/v3/your-project-id
+
+# Account Configuration
+PRIVATE_KEY=your-private-key-here
+DEPLOYER_ADDRESS=your-deployer-address
+
+# Contract Verification
+ETHERSCAN_API_KEY=your-etherscan-api-key
+
+# Gas Reporting
+REPORT_GAS=true
+COINMARKETCAP_API_KEY=your-coinmarketcap-api-key
+
+# Token Configuration
+TOKEN_NAME=Test Token
+TOKEN_SYMBOL=TEST
+TOKEN_DECIMALS=18
+TOKEN_INITIAL_SUPPLY=1000000000
+
+# Vesting Configuration
+VESTING_START_DELAY=0
+DEFAULT_CLIFF_DURATION=31536000
+DEFAULT_VESTING_DURATION=126144000
+```
+
+### Step 8: Create .gitignore File
+
+Create `.gitignore` file:
+
+```
+# Dependencies
+node_modules
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Build artifacts
+cache/
+artifacts/
+typechain-types/
+
+# Coverage reports
+coverage/
+.nyc_output
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
 ```
 
 #### Contract Dependencies
